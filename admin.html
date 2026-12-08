@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin do bolão</title>
+  <link rel="stylesheet" href="estilo.css">
+  <style>
+    .barra { position: sticky; top: 0; z-index: 5; background: var(--verde); color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+    .barra-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-block: 12px; }
+    .barra-in strong { font: 800 19px Archivo, sans-serif; margin-right: 8px; }
+    .barra .btn { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.3); color: #fff; }
+    .barra .btn.primario { background: #fff; color: var(--verde-escuro); border-color: #fff; }
+    #estado.alterado { background: var(--ouro); color: #2b2100; }
+    #estado { background: rgba(255,255,255,.18); color: #fff; }
+    .abas { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 0; }
+    .abas button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px 10px 0 0; background: transparent; color: rgba(255,255,255,.85); font: 600 15px Inter, sans-serif; cursor: pointer; }
+    .abas button.ativa { background: var(--bg); color: var(--ink); }
+    main.wrap { margin-top: 18px; }
+    .linha-form { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto auto; gap: 10px; align-items: end; }
+    @media (max-width: 600px) { .linha-form { grid-template-columns: 1fr 1fr; } .linha-form input#pNome { grid-column: 1 / -1; } }
+    .tabela-pessoas input { min-height: 38px; padding: 6px 10px; }
+    .tabela-pessoas input[type=number] { width: 80px; }
+    .tabela-pessoas tr.pendente td:first-child input { border-color: var(--ouro); }
+    .info-jogo { font-weight: 600; margin: 4px 0 0; }
+    .jogo .acoes-jogo { margin-left: auto; display: flex; gap: 6px; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 16px; z-index: 20; }
+    .modal[hidden] { display: none; }
+    .modal .cartao { max-width: 440px; width: 100%; }
+    .modal .login .btn { width: auto; }
+    .modal p { margin: 0 0 16px; }
+    .passos { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+    .passos code { background: var(--bola); padding: 1px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <header class="barra">
+    <div class="wrap barra-in">
+      <div><strong>Admin do bolão</strong> <span id="estado" class="chip"></span></div>
+      <div class="acoes">
+        <a class="btn" href="index.html?rascunho=1" target="_blank" rel="noopener">Ver prévia</a>
+        <button class="btn" id="btnImportar" type="button">Importar arquivo</button>
+        <button class="btn primario" id="btnBaixar" type="button">Baixar dados.json</button>
+        <input type="file" id="arquivo" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <nav class="wrap abas" aria-label="Seções">
+      <button type="button" data-aba="bolao" class="ativa">Bolão</button>
+      <button type="button" data-aba="participantes">Participantes</button>
+      <button type="button" data-aba="jogos">Jogos</button>
+      <button type="button" data-aba="sorteio">Sorteio</button>
+      <button type="button" data-aba="publicar">Publicar</button>
+    </nav>
+  </header>
+
+  <main class="wrap" style="display:grid;gap:18px;padding-bottom:40px">
+    <div id="avisos"></div>
+
+    <!-- BOLÃO -->
+    <section data-painel="bolao" class="cartao">
+      <h2>Dados do bolão</h2>
+      <div class="campos">
+        <label style="grid-column:1/-1">Nome do bolão <input data-campo="nome" placeholder="Ex.: Bolão da Mega da Virada 2026"></label>
+        <label>Concurso <input data-campo="concurso" placeholder="Ex.: 2955" inputmode="numeric"></label>
+        <label>Data do sorteio <input data-campo="dataSorteio" type="date"></label>
+        <label>Valor da cota (R$) <input data-campo="valorCota" data-moeda inputmode="decimal" placeholder="0,00"></label>
+        <label>Preço da aposta simples de 6 dezenas (R$) <input data-campo="precoAposta" data-moeda inputmode="decimal" placeholder="6,00"></label>
+        <label style="grid-column:1/-1">Recado para os participantes <textarea data-campo="observacoes" rows="3" placeholder="Ex.: Pix para fulano até dia 29/12. O comprovante dos jogos fica com o RH."></textarea></label>
+      </div>
+      <p class="sub">O preço da aposta simples serve para calcular quanto foi investido em cada jogo (uma aposta de 8 dezenas vale 28 apostas simples). Confira o preço atual na Caixa.</p>
+      <details>
+        <summary>Recomeçar</summary>
+        <div class="acoes">
+          <button type="button" class="btn" id="btnRecarregar">Descartar rascunho e carregar o que está publicado</button>
+          <button type="button" class="btn perigo" id="btnNovo">Começar um bolão novo (apaga tudo)</button>
+        </div>
+      </details>
+    </section>
+
+    <!-- PARTICIPANTES -->
+    <section data-painel="participantes" hidden style="display:grid;gap:18px">
+      <div class="cartao">
+        <h2>Adicionar participante</h2>
+        <form id="formPessoa" class="linha-form" autocomplete="off">
+          <label>Nome <input id="pNome" placeholder="Nome do participante" required></label>
+          <label>Cotas <input id="pCotas" type="number" min="1" value="1"></label>
+          <label class="check" style="min-height:44px"><input id="pPago" type="checkbox" checked> Pagou</label>
+          <button class="btn primario" type="submit">Adicionar</button>
+        </form>
+        <p id="pErro" class="erro-txt"></p>
+        <details>
+          <summary>Adicionar vários de uma vez</summary>
+          <textarea id="pLote" placeholder="Um nome por linha. Para mais de uma cota, use ponto e vírgula:&#10;Maria Souza&#10;João Lima; 2"></textarea>
+          <label class="check"><input id="pLotePago" type="checkbox" checked> Marcar todos como pagos</label>
+          <button type="button" class="btn" id="btnLotePessoas">Adicionar lista</button>
+          <p id="pLoteMsg" class="sub"></p>
+        </details>
+      </div>
+      <div class="cartao">
+        <div class="titulo-linha"><h2>Participantes</h2><span id="pResumo" class="sub"></span></div>
+        <p class="sub" style="margin-top:0">Só quem está marcado como pago aparece na página e entra no rateio.</p>
+        <div id="pLista"></div>
+      </div>
+    </section>
+
+    <!-- JOGOS -->
+    <section data-painel="jogos" hidden style="display:grid;gap:18px">
+      <div class="cartao">
+        <h2 id="jTitulo">Novo jogo</h2>
+        <label>Dezenas (de 6 a 20) <input id="jTexto" placeholder="Digite ou clique nos números: 04 08 15 16 23 42" inputmode="numeric" autocomplete="off"></label>
+        <div id="jGrade" class="grade" aria-label="Escolher dezenas"></div>
+        <p id="jInfo" class="info-jogo"></p>
+        <p id="jErro" class="erro-txt"></p>
+        <label>Observação (opcional) <input id="jObs" placeholder="Ex.: lotérica do centro, comprovante 1234" autocomplete="off"></label>
+        <div class="acoes" style="margin-top:12px">
+          <button type="button" id="jSalvar" class="btn primario">Adicionar jogo</button>
+          <button type="button" id="jLimpar" class="btn">Limpar</button>
+          <button type="button" id="jCancelar" class="btn" hidden>Cancelar edição</button>
+        </div>
+        <details>
+          <summary>Colar vários jogos</summary>
+          <textarea id="jLote" placeholder="Um jogo por linha:&#10;04 08 15 16 23 42&#10;01 07 13 22 35 41 50 58"></textarea>
+          <button type="button" id="btnLoteJogos" class="btn">Adicionar jogos</button>
+          <p id="jLoteMsg" class="sub" style="white-space:pre-line"></p>
+        </details>
+      </div>
+      <div class="cartao">
+        <div class="titulo-linha"><h2>Jogos lançados</h2><span id="jResumo" class="sub"></span></div>
+        <div id="jLista" class="jogos"></div>
+      </div>
+    </section>
+
+    <!-- SORTEIO -->
+    <section data-painel="sorteio" hidden style="display:grid;gap:18px">
+      <div class="cartao">
+        <h2>Dezenas sorteadas</h2>
+        <p class="sub" style="margin-top:0">Pode lançar uma a uma durante o sorteio: a conferência acontece na hora.</p>
+        <label>Dezenas <input id="sTexto" placeholder="Ex.: 10 20 30 40 50 60" inputmode="numeric" autocomplete="off"></label>
+        <div id="sGrade" class="grade" aria-label="Escolher dezenas sorteadas"></div>
+        <p id="sErro" class="erro-txt"></p>
+        <button type="button" id="sLimpar" class="btn">Limpar sorteio</button>
+      </div>
+      <div class="cartao">
+        <h2>Prêmio por aposta ganhadora</h2>
+        <p class="sub" style="margin-top:0">Lance o valor que a Caixa divulgar no rateio de cada faixa. O sistema multiplica pelo número de acertos do bolão em cada faixa.</p>
+        <div class="campos">
+          <label>Sena (6 acertos) <input data-premio="sena" inputmode="decimal" placeholder="0,00"></label>
+          <label>Quina (5 acertos) <input data-premio="quina" inputmode="decimal" placeholder="0,00"></label>
+          <label>Quadra (4 acertos) <input data-premio="quadra" inputmode="decimal" placeholder="0,00"></label>
+        </div>
+      </div>
+      <div class="cartao">
+        <h2>Conferência</h2>
+        <div id="sConferencia"></div>
+      </div>
+    </section>
+
+    <!-- PUBLICAR -->
+    <section data-painel="publicar" hidden class="cartao">
+      <h2>Chave de acesso</h2>
+      <p class="sub" style="margin-top:0">Os participantes digitam essa chave para abrir o site. O <code>dados.json</code> é baixado criptografado com ela, então sem a chave ninguém lê os dados, nem baixando o arquivo direto do GitHub. A chave fica guardada só neste navegador.</p>
+      <p id="chaveEstado" class="info-jogo"></p>
+      <div class="acoes" style="margin-bottom:24px"><button type="button" class="btn" id="btnChave">Definir chave</button></div>
+
+      <h2>Como publicar as alterações</h2>
+      <ol class="passos">
+        <li>Clique em <strong>Baixar dados.json</strong> (botão branco no topo).</li>
+        <li>No GitHub, abra o repositório do bolão e clique em <strong>Add file → Upload files</strong>.</li>
+        <li>Arraste o <code>dados.json</code> baixado. Ele substitui o anterior.</li>
+        <li>Clique em <strong>Commit changes</strong>. Em cerca de 1 minuto o site já mostra a versão nova, e quem estiver com a página aberta vê a atualização sozinho.</li>
+      </ol>
+      <p class="sub">Seu rascunho fica salvo neste navegador enquanto você edita. Em outro computador, o admin começa pelo que está publicado no site.</p>
+      <div class="acoes"><button type="button" class="btn primario" id="btnBaixar2">Baixar dados.json</button><a class="btn" href="index.html?rascunho=1" target="_blank" rel="noopener">Ver prévia</a></div>
+    </section>
+  </main>
+
+  <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTexto">
+    <div class="cartao">
+      <p id="modalTexto"></p>
+      <div class="acoes" style="justify-content:flex-end">
+        <button type="button" class="btn" id="modalNao">Cancelar</button>
+        <button type="button" class="btn primario" id="modalSim">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalChave" hidden role="dialog" aria-modal="true" aria-labelledby="mcTitulo">
+    <form class="cartao login" id="mcForm" autocomplete="off">
+      <h2 id="mcTitulo">Chave de acesso</h2>
+      <p id="mcTexto" class="sub"></p>
+      <label>Chave <input id="mcChave" type="password" autocomplete="new-password"></label>
+      <label id="mcConfLabel">Repita a chave <input id="mcConf" type="password" autocomplete="new-password"></label>
+      <label class="check"><input type="checkbox" id="mcMostrar"> Mostrar</label>
+      <p id="mcErro" class="erro-txt"></p>
+      <div class="acoes" style="justify-content:flex-end">
+        <button type="button" class="btn" id="mcCancelar">Cancelar</button>
+        <button type="submit" class="btn primario" id="mcOk" style="width:auto">Salvar</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="bolao.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+/*
+  VOZ: clara e animada, como um mural de bolão na copa da empresa.
+  IDEIA: o volante da Mega-Sena — dezenas em bolinhas, marcadas quando saem.
+  CORES: verde-volante dominante, branco, dourado para prêmio.
+  TIPO: Archivo (títulos e números) + Inter (texto).
+  LAYOUT: faixa verde no topo, cartões em coluna, jogos em grade.
+*/
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap');
+
+:root {
+  color-scheme: light dark;
+  --verde: #127a4c;
+  --verde-escuro: #0b5233;
+  --verde-claro: light-dark(#e3f2ea, #16352a);
+  --ouro: #f2b705;
+  --ouro-texto: light-dark(#7a5a00, #ffd34d);
+  --bg: light-dark(#f3f6f4, #0f1613);
+  --card: light-dark(#ffffff, #18211d);
+  --ink: light-dark(#17221d, #e7efea);
+  --sub: light-dark(#5b6b63, #9db0a6);
+  --linha: light-dark(#dbe4df, #2a3832);
+  --bola: light-dark(#eef3f0, #22302a);
+  --erro: light-dark(#b3261e, #ff8a80);
+  --raio: 14px;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; overflow-x: clip; }
+h1, h2, h3, .valor, .bola, .numero { font-family: Archivo, Inter, system-ui, sans-serif; }
+h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.05; margin: 6px 0 12px; text-wrap: balance; font-weight: 800; }
+h2 { font-size: 20px; margin: 0 0 12px; font-weight: 800; }
+a { color: var(--verde); }
+.wrap { max-width: 1100px; margin: 0 auto; padding-inline: max(4vw, 16px); }
+.sub { color: var(--sub); font-size: 14px; }
+.carregando { padding: 80px 20px; text-align: center; color: var(--sub); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- topo ---------- */
+.topo { background: var(--verde); color: #fff; padding: clamp(28px, 5vw, 56px) 0 clamp(56px, 7vw, 80px);
+  background-image: radial-gradient(circle at 90% 20%, rgba(255,255,255,.12) 0 90px, transparent 91px),
+                    radial-gradient(circle at 78% 90%, rgba(255,255,255,.08) 0 60px, transparent 61px); }
+.topo .sobre { margin: 0; opacity: .85; font-weight: 500; }
+.topo .obs { margin: 12px 0 0; max-width: 62ch; opacity: .92; white-space: pre-line; }
+.topo .chip { background: rgba(255,255,255,.16); color: #fff; }
+.topo .chip-vivo { background: var(--ouro); color: #2b2100; }
+main.wrap { margin-top: -40px; display: grid; gap: 18px; padding-bottom: 32px; }
+
+/* ---------- cartões ---------- */
+.cartao { background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio); padding: clamp(16px, 3vw, 26px); box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05); }
+.titulo-linha { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.titulo-linha h2 { margin: 0; }
+.aviso { background: light-dark(#fff6d6, #3a3010); color: light-dark(#5c4600, #ffe08a); border: 1px solid light-dark(#f1dc8f, #5c4a12); border-radius: 10px; padding: 10px 14px; font-size: 15px; }
+.aviso.erro { background: light-dark(#fdecea, #3b1614); color: var(--erro); border-color: light-dark(#f5c2bd, #6b2420); }
+
+/* ---------- chips ---------- */
+.chip { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--bola); color: var(--sub); white-space: nowrap; }
+.chip-ok { background: var(--verde-claro); color: var(--verde); }
+.chip-sena { background: var(--ouro); color: #2b2100; }
+.chip-quina { background: light-dark(#ffe9a8, #4a3a0c); color: var(--ouro-texto); }
+.chip-quadra { background: var(--verde-claro); color: light-dark(var(--verde), #7ddcaa); }
+
+/* ---------- bolas ---------- */
+.bolas { display: flex; flex-wrap: wrap; gap: 6px; }
+.bola { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; background: var(--bola); color: var(--ink); border: 1px solid var(--linha); }
+.bola.acerto { background: var(--verde); color: #fff; border-color: var(--verde); box-shadow: 0 2px 0 var(--verde-escuro); }
+.bola.erro { opacity: .5; }
+.bola.grande { width: clamp(44px, 9vw, 58px); height: clamp(44px, 9vw, 58px); font-size: clamp(18px, 3.5vw, 24px); background: var(--verde); color: #fff; border: 0; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 8px rgba(0,0,0,.15); animation: cai .4s ease-out both; }
+@keyframes cai { from { transform: translateY(-14px) scale(.8); opacity: 0; } }
+
+/* ---------- resultado ---------- */
+.resultado .bolas { gap: 10px; margin-bottom: 16px; }
+.destaque { border-radius: 12px; padding: 16px 18px; background: var(--bola); }
+.destaque p { margin: 2px 0; }
+.destaque .rotulo { font-size: 14px; font-weight: 600; color: var(--sub); }
+.destaque .grande { font-size: 20px; font-weight: 600; }
+.destaque.ganhou { background: linear-gradient(135deg, #f7c52b, #f2a705); color: #2b2100; }
+.destaque.ganhou .rotulo { color: #5c4300; }
+.destaque .valor { font-size: clamp(30px, 6vw, 46px); font-weight: 800; line-height: 1.1; }
+
+/* ---------- resumo ---------- */
+.numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.numeros div { background: var(--bola); border-radius: 12px; padding: 12px 14px; }
+.numeros .numero { display: block; font-size: 24px; font-weight: 800; white-space: nowrap; }
+.numeros span:last-child { font-size: 13px; color: var(--sub); }
+
+/* ---------- tabela / lista de pessoas ---------- */
+.busca { width: 100%; max-width: 320px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--linha); }
+th { font-size: 13px; color: var(--sub); font-weight: 600; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: 0; }
+.pessoas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.pessoas li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; background: var(--bola); border-radius: 10px; }
+.pessoas li .sub { white-space: nowrap; }
+.vazio { color: var(--sub); padding: 12px 0; margin: 0; }
+
+/* ---------- jogos ---------- */
+.jogos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.jogo { border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; background: var(--card); }
+.jogo header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.jogo footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.jogo-premiado { border-color: var(--ouro); box-shadow: 0 0 0 2px var(--ouro) inset; }
+.acertos { font-weight: 600; font-size: 14px; color: var(--sub); margin-right: 4px; }
+.acertos.premiado { color: var(--ouro-texto); }
+.premio-jogo { margin-left: auto; font-weight: 800; font-family: Archivo, sans-serif; white-space: nowrap; }
+.obs-jogo { margin: 0; font-size: 13px; color: var(--sub); }
+.rodape { color: var(--sub); font-size: 13px; padding-bottom: 32px; }
+
+/* ---------- tela de chave ---------- */
+.login { max-width: 440px; display: grid; gap: 12px; }
+.login h2, .login p { margin: 0; }
+.login .btn { width: 100%; }
+.rodape .btn { margin-left: 6px; }
+
+/* ---------- formulários (admin) ---------- */
+input, textarea, select { font: inherit; font-size: 16px; color: var(--ink); background: var(--card); border: 1px solid var(--linha); border-radius: 10px; padding: 10px 12px; min-height: 44px; width: 100%; }
+textarea { min-height: 120px; resize: vertical; }
+input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, var(--verde) 50%, transparent); outline-offset: 2px; }
+label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; color: var(--sub); }
+label.check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 500; }
+label.check input { width: 20px; height: 20px; min-height: 0; accent-color: var(--verde); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--linha); background: var(--card); color: var(--ink); font: 600 15px Inter, system-ui, sans-serif; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn:hover { border-color: var(--verde); }
+.btn.primario { background: var(--verde); border-color: var(--verde); color: #fff; }
+.btn.primario:hover { background: var(--verde-escuro); }
+.btn.perigo { color: var(--erro); }
+.btn.mini { min-height: 34px; padding: 0 10px; font-size: 13px; }
+.acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.erro-txt { color: var(--erro); font-size: 14px; margin: 6px 0 0; min-height: 1em; }
+.campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.grade { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; margin: 12px 0; max-width: 520px; }
+.grade button { aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--linha); background: var(--bola); color: var(--ink); font: 800 14px Archivo, sans-serif; cursor: pointer; padding: 0; }
+.grade button.on { background: var(--verde); border-color: var(--verde); color: #fff; }
+.grade button:disabled { opacity: .35; cursor: not-allowed; }
+details { margin-top: 14px; }
+summary { cursor: pointer; font-weight: 600; color: var(--verde); min-height: 32px; }
+details[open] summary { margin-bottom: 10px; }
+details > * + * { margin-top: 10px; }
+
+@media (max-width: 600px) {
+  table { font-size: 14px; }
+  .bola { width: 32px; height: 32px; font-size: 14px; }
+  .grade { gap: 3px; }
+  .grade button { font-size: 12px; }
+}
