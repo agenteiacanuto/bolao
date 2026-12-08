@@ -75,8 +75,24 @@
     });
   }
 
+  function mostrarNaoPublicado() {
+    document.title = 'Bolão';
+    app.innerHTML = `
+      <header class="topo"><div class="wrap">
+        <h1>Bolão</h1>
+        <span class="chip">Acesso restrito aos participantes</span>
+      </div></header>
+      <main class="wrap">
+        <section class="cartao login">
+          <h2>Bolão ainda não liberado</h2>
+          <p class="sub">A organização ainda não publicou o bolão com chave de acesso. Tente de novo mais tarde.</p>
+        </section>
+      </main>`;
+  }
+
   async function abrir(bruto) {
-    if (!B.ehCriptografado(bruto)) return render(B.normalizar(bruto));
+    // Fora da prévia local, dados sem criptografia nunca são exibidos.
+    if (!B.ehCriptografado(bruto)) return modoRascunho ? render(B.normalizar(bruto)) : mostrarNaoPublicado();
     if (!B.criptoDisponivel()) throw new Error('Este navegador não consegue abrir dados protegidos. Abra o site pelo link https do GitHub Pages.');
     if (envPendente) { envPendente = bruto; return; }   // tela de chave aberta: só troca o arquivo pendente
     const chave = lerChave();
