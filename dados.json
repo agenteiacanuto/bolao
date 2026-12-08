@@ -1,33 +1,9 @@
 {
-  "exemplo": true,
-  "bolao": {
-    "nome": "Bolão da Mega da Virada 2026",
-    "concurso": "",
-    "dataSorteio": "2026-12-31",
-    "valorCota": 50,
-    "precoAposta": 6,
-    "observacoes": "Pagamento da cota até 29/12. Os comprovantes dos jogos ficam guardados com a organização do bolão."
-  },
-  "participantes": [
-    { "id": "p1", "nome": "Ana Ribeiro", "cotas": 2, "pago": true },
-    { "id": "p2", "nome": "Bruno Costa", "cotas": 1, "pago": true },
-    { "id": "p3", "nome": "Carla Mendes", "cotas": 1, "pago": true },
-    { "id": "p4", "nome": "Diego Alves", "cotas": 3, "pago": true },
-    { "id": "p5", "nome": "Elaine Martins", "cotas": 1, "pago": true },
-    { "id": "p6", "nome": "Fábio Rocha", "cotas": 2, "pago": true },
-    { "id": "p7", "nome": "Gisele Prado", "cotas": 1, "pago": false }
-  ],
-  "jogos": [
-    { "id": "j1", "dezenas": [4, 11, 19, 27, 38, 52], "obs": "" },
-    { "id": "j2", "dezenas": [2, 9, 17, 23, 31, 44], "obs": "" },
-    { "id": "j3", "dezenas": [6, 13, 21, 33, 47, 58], "obs": "" },
-    { "id": "j4", "dezenas": [5, 10, 16, 28, 35, 41, 53], "obs": "Aposta de 7 dezenas" },
-    { "id": "j5", "dezenas": [1, 8, 14, 22, 30, 39, 45, 57], "obs": "Aposta de 8 dezenas" },
-    { "id": "j6", "dezenas": [3, 12, 18, 25, 29, 36, 42, 50, 55, 60], "obs": "Aposta de 10 dezenas" }
-  ],
-  "sorteio": {
-    "dezenas": [],
-    "premios": { "sena": 0, "quina": 0, "quadra": 0 }
-  },
-  "atualizadoEm": null
+  "formato": "bolao-cripto-v1",
+  "titulo": "Bolão da Mega da Virada 2026",
+  "kdf": "PBKDF2-SHA256",
+  "iteracoes": 310000,
+  "salt": "zndn+sINNubKJdEbjhtLBg==",
+  "iv": "Qwouao3ID6vM9O1W",
+  "dados": "Q4UT2XGvJjpo4BNCAxaHY6dgHoP/JVWH63eA7KlECdNsf3lLY5pFS3dbHMeYr7HALtgXgvl4vSKgXAzEEmtyuOFcPmqZrk0BbXMARut83C0iaqNs21Lb0dgmzwcvufH0awXVWTExtLLK2MjkPWIqy5XsyjLxZQRXX1bLKbOKEKhUMVgKy5QojW7173Y6I+T5Jl3+YcexV/vJloATCSHAis1OwZe7OSqKPY1GLw+FjbNP/1DHT/1eCPZFISgNdfHDRbWeuO1Ig7yvTWNR+IRl0JN1bwy+wZZsqFeGgiDTQPDiWZy+SCIR7Psd2KlNGZ5OXzDaooARel4YjnwifTEwoMOXNA+eUcWr0Juynv2xtPXtX6GmCNDbazxnIZtszkUTkEyfL5Z59E9s/Na3rzbL9ZPkpn9J"
 }
