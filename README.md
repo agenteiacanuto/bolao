@@ -41,6 +41,13 @@ O `dados.json` que vem no projeto tem **dados de exemplo**. No admin, clique em 
 - Qualquer pessoa pode abrir o `admin.html`, mas sem a chave não vê nada, e as edições ficam só no navegador dela. O site só muda quando alguém com acesso ao repositório sobe um `dados.json` novo.
 - Os arquivos antigos continuam no histórico do repositório. Se um dia subir um `dados.json` **sem** criptografia, ele fica no histórico.
 
+## Conferência automática
+
+- Preencha o **número do concurso** (está no bilhete) na aba Bolão do admin.
+- A partir do dia do sorteio, a página dos participantes busca o resultado oficial na API pública do portal Loterias CAIXA (com uma API comunitária de reserva) e confere os jogos sozinha, atualizando a cada minuto até a Caixa divulgar o rateio.
+- No admin, a aba Sorteio tem o botão **Buscar resultado na Caixa**, que preenche dezenas e prêmios. Baixe e publique o `dados.json` para fixar o resultado.
+- Se você lançar as dezenas à mão, vale o que você lançou.
+
 ## Regras de conferência
 
 - Apostas de 6 a 20 dezenas. Uma aposta de *n* dezenas vale C(*n*, 6) apostas simples.

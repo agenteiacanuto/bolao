@@ -202,7 +202,7 @@ const Bolao = (() => {
       : '';
     const premio = r.premio > 0 ? `<span class="premio-jogo">${moeda(r.premio)}</span>` : '';
     return `
-      <article class="jogo ${premiado ? 'jogo-premiado' : ''}" data-id="${esc(r.jogo.id)}">
+      <article class="jogo ${premiado ? 'jogo-premiado' : ''}" data-id="${esc(r.jogo.id)}" data-numero="${r.numero}" data-dezenas="${r.jogo.dezenas.join(' ')}">
         <header>
           <strong>Jogo ${pad2(r.numero)}</strong>
           <span class="sub">${r.qtd} dezenas${r.apostasSimples > 1 ? ` · ${r.apostasSimples} apostas simples` : ''}</span>
@@ -232,7 +232,7 @@ const Bolao = (() => {
       return `<div class="destaque ganhou">
         <p class="rotulo">O bolão ganhou</p>
         <p class="valor">${ganhos}</p>
-        <p>Os valores do rateio da Caixa ainda não foram lançados.</p></div>`;
+        <p>Os valores do rateio da Caixa ainda não foram divulgados.</p></div>`;
     }
     return `<div class="destaque">
       <p class="rotulo">Não foi desta vez</p>
@@ -301,8 +301,73 @@ const Bolao = (() => {
 
   const ehCriptografado = o => !!o && typeof o === 'object' && o.formato === FORMATO_CRIPTO;
 
+  /* ---------- resultado oficial da Mega-Sena ---------- */
+  // Fonte principal: API pública do portal Loterias CAIXA. Reserva: API comunitária loteriascaixa-api.
+  const FONTES_RESULTADO = [
+    {
+      nome: 'Loterias CAIXA',
+      url: c => 'https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena/' + (c || ''),
+      ler: j => ({
+        concurso: j.numero,
+        data: j.dataApuracao,
+        dezenas: (j.dezenasSorteadasOrdemSorteio && j.dezenasSorteadasOrdemSorteio.length ? j.dezenasSorteadasOrdemSorteio : j.listaDezenas) || [],
+        rateio: (j.listaRateioPremio || []).map(x => ({ faixa: x.faixa, valor: x.valorPremio })),
+      }),
+    },
+    {
+      nome: 'API comunitária',
+      url: c => 'https://loteriascaixa-api.herokuapp.com/api/megasena/' + (c || 'latest'),
+      ler: j => ({
+        concurso: j.concurso,
+        data: j.data,
+        dezenas: (j.dezenasOrdemSorteio && j.dezenasOrdemSorteio.length ? j.dezenasOrdemSorteio : j.dezenas) || [],
+        rateio: (j.premiacoes || []).map(x => ({ faixa: x.faixa, valor: x.valorPremio })),
+      }),
+    },
+  ];
+  const FAIXA_POR_NUMERO = { 1: 'sena', 2: 'quina', 3: 'quadra' };
+
+  function hojeISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+
+  async function buscarJson(url, ms = 10000) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await fetch(url, { cache: 'no-store', signal: ctl.signal });
+      return r.ok ? await r.json() : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  // Resultado do concurso informado; sem concurso, o último sorteio, se a data bater com a do bolão.
+  // Devolve { concurso, data, dezenas, premios, rateioDivulgado, fonte } ou null.
+  async function buscarResultado({ concurso, dataSorteio } = {}) {
+    const alvo = parseInt(String(concurso || '').replace(/\D/g, ''), 10) || null;
+    const dataBR = formatarData(dataSorteio);
+    if (!alvo && !dataBR) return null;
+    for (const f of FONTES_RESULTADO) {
+      const j = await buscarJson(f.url(alvo));
+      if (!j) continue;
+      let r;
+      try { r = f.ler(j); } catch { continue; }
+      const dezenas = r.dezenas.map(n => parseInt(n, 10)).filter(n => n >= 1 && n <= NUM_MAX);
+      if (dezenas.length !== QTD_SORTEIO) continue;
+      if (alvo ? Number(r.concurso) !== alvo : r.data !== dataBR) return null;
+      const premios = { sena: 0, quina: 0, quadra: 0 };
+      r.rateio.forEach(x => { const id = FAIXA_POR_NUMERO[x.faixa]; if (id) premios[id] = Number(x.valor) || 0; });
+      return { concurso: Number(r.concurso), data: r.data, dezenas, premios, rateioDivulgado: premios.quadra > 0, fonte: f.nome };
+    }
+    return null;
+  }
+
   return {
-    criptografar, descriptografar, ehCriptografado, criptoDisponivel, limparChave,
+    criptografar, descriptografar, ehCriptografado, criptoDisponivel, limparChave, buscarResultado, hojeISO,
     NUM_MAX, DEZ_MIN, DEZ_MAX, QTD_SORTEIO, FAIXAS, CHAVE_RASCUNHO, CHAVE_ALTERADO,
     comb, esc, pad2, ordenar, plural, semAcento, parseDezenas, lerMoeda, moeda, numeroBR,
     formatarData, formatarDataHora, novoId, validarDezenas, vazio, normalizar,

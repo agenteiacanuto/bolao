@@ -7,6 +7,9 @@
   let busca = '';
   let ultimoJson = '';
   let ultimoBruto = null;
+  let dadosAtuais = null;        // bolão aberto (já descriptografado)
+  let oficial = null;            // resultado oficial encontrado
+  let ultimaBuscaOficial = 0;
 
   async function carregar() {
     if (modoRascunho) {
@@ -66,7 +69,7 @@
         const dados = await B.descriptografar(envPendente, chave);
         guardarChave(chave, document.getElementById('lembrar').checked);
         envPendente = null;
-        render(B.normalizar(dados));
+        mostrar(B.normalizar(dados));
       } catch {
         document.getElementById('erroLogin').textContent = 'Chave incorreta. Confira com a organização do bolão.';
         btn.disabled = false; btn.textContent = 'Entrar';
@@ -92,24 +95,63 @@
 
   async function abrir(bruto) {
     // Fora da prévia local, dados sem criptografia nunca são exibidos.
-    if (!B.ehCriptografado(bruto)) return modoRascunho ? render(B.normalizar(bruto)) : mostrarNaoPublicado();
+    if (!B.ehCriptografado(bruto)) return modoRascunho ? mostrar(B.normalizar(bruto)) : mostrarNaoPublicado();
     if (!B.criptoDisponivel()) throw new Error('Este navegador não consegue abrir dados protegidos. Abra o site pelo link https do GitHub Pages.');
     if (envPendente) { envPendente = bruto; return; }   // tela de chave aberta: só troca o arquivo pendente
     const chave = lerChave();
     if (!chave) return mostrarLogin(bruto);
     try {
-      render(B.normalizar(await B.descriptografar(bruto, chave)));
+      await mostrar(B.normalizar(await B.descriptografar(bruto, chave)));
     } catch {
       esquecerChave();
       mostrarLogin(bruto, 'A chave do bolão mudou. Digite a chave nova.');
     }
   }
 
+  /* ---------- conferência automática pelo resultado oficial ---------- */
+  function deveBuscarOficial(d) {
+    const s = d.sorteio;
+    if (s.dezenas.length === B.QTD_SORTEIO && B.FAIXAS.some(f => s.premios[f.id] > 0)) return false;   // admin já lançou tudo
+    if (!d.bolao.concurso && !d.bolao.dataSorteio) return false;
+    if (d.bolao.dataSorteio && B.hojeISO() < d.bolao.dataSorteio) return false;                        // antes do dia do sorteio
+    if (oficial && oficial.rateioDivulgado) return false;                                               // já tem tudo
+    return Date.now() - ultimaBuscaOficial > 55000;
+  }
+
+  function completarComOficial(d) {
+    if (!oficial) return { d, fonte: null };
+    const c = structuredClone(d);
+    const s = c.sorteio;
+    if (s.dezenas.length < B.QTD_SORTEIO) s.dezenas = [...oficial.dezenas];
+    else if (B.ordenar(s.dezenas).join() !== B.ordenar(oficial.dezenas).join()) return { d, fonte: null };   // vale o que o admin lançou
+    B.FAIXAS.forEach(f => { if (!(s.premios[f.id] > 0)) s.premios[f.id] = oficial.premios[f.id]; });
+    return { d: c, fonte: oficial };
+  }
+
+  async function mostrar(d, renderizarAgora = true) {
+    dadosAtuais = d;
+    const chave = `${d.bolao.concurso}|${d.bolao.dataSorteio}`;
+    if (oficial && oficial.chave !== chave) { oficial = null; ultimaBuscaOficial = 0; }
+    if (renderizarAgora) { const x = completarComOficial(d); render(x.d, x.fonte); }
+    if (!deveBuscarOficial(d)) return;
+    ultimaBuscaOficial = Date.now();
+    const r = await B.buscarResultado({ concurso: d.bolao.concurso, dataSorteio: d.bolao.dataSorteio });
+    if (!r || dadosAtuais !== d) return;
+    r.chave = chave;
+    if (oficial && JSON.stringify(oficial) === JSON.stringify(r)) return;
+    oficial = r;
+    const x = completarComOficial(d);
+    render(x.d, x.fonte);
+  }
+
   async function atualizar(primeiraVez) {
     try {
       const bruto = await carregar();
       const json = JSON.stringify(bruto);
-      if (json === ultimoJson) return;
+      if (json === ultimoJson) {
+        if (dadosAtuais && !envPendente) await mostrar(dadosAtuais, false);
+        return;
+      }
       ultimoJson = json;
       ultimoBruto = bruto;
       await abrir(bruto);
@@ -122,7 +164,7 @@
     }
   }
 
-  function render(d) {
+  function render(d, fonte = null) {
     const c = B.calcular(d);
     document.title = d.bolao.nome || 'Bolão';
 
@@ -145,7 +187,7 @@
       <main class="wrap">
         ${modoRascunho ? '<div class="aviso">Prévia do rascunho deste navegador. O que está aqui ainda não foi publicado.</div>' : ''}
         ${d.exemplo ? '<div class="aviso">Dados de exemplo. Os participantes e jogos reais vão aparecer aqui assim que o bolão for lançado.</div>' : ''}
-        ${secaoResultado(d, c)}
+        ${secaoResultado(d, c, fonte)}
         ${secaoResumo(d, c)}
         ${secaoPessoas(c)}
         ${secaoJogos(d, c)}
@@ -164,13 +206,17 @@
     }
   }
 
-  function secaoResultado(d, c) {
+  function secaoResultado(d, c, fonte) {
     if (!c.qtdSorteadas) return '';
     const bolas = d.sorteio.dezenas.map(n => B.bola(n, 'grande')).join('');
+    const origem = fonte
+      ? `<p class="sub" style="margin:12px 0 0">Resultado oficial do concurso ${fonte.concurso} (${esc(fonte.data)}), conferido automaticamente.${fonte.rateioDivulgado ? '' : ' Os prêmios aparecem aqui assim que a Caixa divulgar o rateio.'}</p>`
+      : '';
     return `<section class="cartao resultado">
       <h2>Dezenas sorteadas</h2>
       <div class="bolas">${bolas}</div>
       ${B.destaqueResultado(c)}
+      ${origem}
     </section>`;
   }
 

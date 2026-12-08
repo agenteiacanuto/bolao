@@ -377,7 +377,23 @@
       ? c.jogos.map(r => B.cartaoJogo(r, c.qtdSorteadas, c.sorteioCompleto,
           `<span class="acoes-jogo"><button type="button" class="btn mini jEditar">Editar</button><button type="button" class="btn mini perigo jRemover">Remover</button></span>`)).join('')
       : '<p class="vazio">Nenhum jogo lançado ainda.</p>';
+    filtrarJogos();
   }
+
+  function filtrarJogos() {
+    const nums = B.parseDezenas($('#jBusca').value);
+    let vis = 0;
+    $$('#jLista .jogo').forEach(c => {
+      const dez = c.dataset.dezenas.split(' ').map(Number);
+      const ok = !nums.length
+        || (nums.length === 1 && (Number(c.dataset.numero) === nums[0] || dez.includes(nums[0])))
+        || (nums.length > 1 && nums.every(n => dez.includes(n)));
+      c.hidden = !ok;
+      if (ok) vis++;
+    });
+    $('#jBuscaInfo').textContent = nums.length ? B.plural(vis, 'jogo encontrado', 'jogos encontrados') + '.' : '';
+  }
+  $('#jBusca').addEventListener('input', filtrarJogos);
 
   $('#jLista').addEventListener('click', async e => {
     const card = e.target.closest('.jogo');
@@ -403,6 +419,35 @@
       salvar();
       renderJogos();
     }
+  });
+
+  /* ---------- resultado oficial ---------- */
+  $('#sBuscar').addEventListener('click', async () => {
+    const msg = $('#sOficial');
+    if (!dados.bolao.concurso && !dados.bolao.dataSorteio) { msg.textContent = 'Preencha o número do concurso na aba Bolão.'; return; }
+    const btn = $('#sBuscar');
+    btn.disabled = true;
+    msg.textContent = 'Buscando na Caixa…';
+    const r = await B.buscarResultado({ concurso: dados.bolao.concurso, dataSorteio: dados.bolao.dataSorteio });
+    btn.disabled = false;
+    if (!r) {
+      msg.textContent = dados.bolao.concurso
+        ? `O resultado do concurso ${dados.bolao.concurso} ainda não está disponível.`
+        : 'Não achei sorteio na data do bolão. Preencha o número do concurso na aba Bolão.';
+      return;
+    }
+    if (!dados.bolao.concurso) { dados.bolao.concurso = String(r.concurso); preencherBolao(); }
+    dados.sorteio.dezenas = [...r.dezenas];
+    B.FAIXAS.forEach(f => { dados.sorteio.premios[f.id] = r.premios[f.id]; });
+    salvar();
+    preencherSorteio();
+    renderConferencia();
+    renderJogos();
+    msg.textContent = `Concurso ${r.concurso} (${r.data}) · fonte: ${r.fonte}\n`
+      + (r.rateioDivulgado
+        ? `Prêmio por aposta: sena ${B.moeda(r.premios.sena)} · quina ${B.moeda(r.premios.quina)} · quadra ${B.moeda(r.premios.quadra)}`
+        : 'A Caixa ainda não divulgou o rateio. Busque de novo mais tarde.')
+      + '\nPara fixar no site, baixe e publique o dados.json.';
   });
 
   /* ---------- aba Sorteio ---------- */

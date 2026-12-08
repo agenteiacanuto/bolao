@@ -62,7 +62,7 @@
       <h2>Dados do bolão</h2>
       <div class="campos">
         <label style="grid-column:1/-1">Nome do bolão <input data-campo="nome" placeholder="Ex.: Bolão da Mega da Virada 2026"></label>
-        <label>Concurso <input data-campo="concurso" placeholder="Ex.: 2955" inputmode="numeric"></label>
+        <label>Concurso (número impresso no bilhete) <input data-campo="concurso" placeholder="Número do concurso" inputmode="numeric"></label>
         <label>Data do sorteio <input data-campo="dataSorteio" type="date"></label>
         <label>Valor da cota (R$) <input data-campo="valorCota" data-moeda inputmode="decimal" placeholder="0,00"></label>
         <label>Preço da aposta simples de 6 dezenas (R$) <input data-campo="precoAposta" data-moeda inputmode="decimal" placeholder="6,00"></label>
@@ -127,12 +127,20 @@
       </div>
       <div class="cartao">
         <div class="titulo-linha"><h2>Jogos lançados</h2><span id="jResumo" class="sub"></span></div>
+        <input id="jBusca" type="search" class="busca" placeholder="Procurar: nº do jogo ou dezenas (ex.: 41 49 56)" autocomplete="off" style="margin-bottom:6px">
+        <p id="jBuscaInfo" class="sub" style="margin:0 0 10px"></p>
         <div id="jLista" class="jogos"></div>
       </div>
     </section>
 
     <!-- SORTEIO -->
     <section data-painel="sorteio" hidden style="display:grid;gap:18px">
+      <div class="cartao">
+        <h2>Resultado oficial</h2>
+        <p class="sub" style="margin-top:0">Busca as dezenas e os prêmios na Caixa pelo número do concurso (aba Bolão). A página dos participantes também confere sozinha a partir do dia do sorteio.</p>
+        <div class="acoes"><button type="button" id="sBuscar" class="btn primario">Buscar resultado na Caixa</button></div>
+        <p id="sOficial" class="sub" style="white-space:pre-line;margin-bottom:0"></p>
+      </div>
       <div class="cartao">
         <h2>Dezenas sorteadas</h2>
         <p class="sub" style="margin-top:0">Pode lançar uma a uma durante o sorteio: a conferência acontece na hora.</p>
