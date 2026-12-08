@@ -41,7 +41,8 @@
       <div class="acoes">
         <a class="btn" href="index.html?rascunho=1" target="_blank" rel="noopener">Ver prévia</a>
         <button class="btn" id="btnImportar" type="button">Importar arquivo</button>
-        <button class="btn primario" id="btnBaixar" type="button">Baixar dados.json</button>
+        <button class="btn" id="btnBaixar" type="button">Baixar dados.json</button>
+        <button class="btn primario" id="btnPublicar" type="button" hidden>Publicar</button>
         <input type="file" id="arquivo" accept=".json,application/json" hidden>
       </div>
     </div>
@@ -171,7 +172,26 @@
       <p id="chaveEstado" class="info-jogo"></p>
       <div class="acoes" style="margin-bottom:24px"><button type="button" class="btn" id="btnChave">Definir chave</button></div>
 
-      <h2>Como publicar as alterações</h2>
+      <h2>Publicar direto no GitHub</h2>
+      <p class="sub" style="margin-top:0">Com um token do GitHub, o botão <strong>Publicar</strong> (no topo) grava o bolão direto no repositório, sem baixar e subir arquivo. O token fica guardado só neste navegador.</p>
+      <div class="campos">
+        <label>Repositório <input id="ghRepo" placeholder="usuario/repositorio" autocomplete="off"></label>
+        <label>Token do GitHub <input id="ghToken" type="password" placeholder="github_pat_…" autocomplete="off"></label>
+      </div>
+      <p id="ghEstado" class="info-jogo"></p>
+      <div class="acoes" style="margin:8px 0"><button type="button" class="btn primario" id="ghSalvar">Salvar e testar conexão</button><button type="button" class="btn perigo" id="ghEsquecer">Esquecer token</button></div>
+      <details style="margin-bottom:24px">
+        <summary>Como criar o token</summary>
+        <ol class="passos">
+          <li>Logado na conta dona do repositório, abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
+          <li>Dê um nome (ex.: <code>bolao-admin</code>) e uma validade que passe do dia do sorteio.</li>
+          <li>Em <strong>Repository access</strong>, escolha <strong>Only select repositories</strong> e marque só o repositório do bolão.</li>
+          <li>Em <strong>Permissions</strong>, adicione <strong>Contents</strong> com acesso <strong>Read and write</strong>.</li>
+          <li>Clique em <strong>Generate token</strong>, copie e cole no campo acima.</li>
+        </ol>
+      </details>
+
+      <h2>Publicar sem token</h2>
       <ol class="passos">
         <li>Clique em <strong>Baixar dados.json</strong> (botão branco no topo).</li>
         <li>No GitHub, abra o repositório do bolão e clique em <strong>Add file → Upload files</strong>.</li>

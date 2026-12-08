@@ -194,6 +194,12 @@
   });
 
   async function buscarPublicado() {
+    if (gh.token) {
+      const { bruto, sha } = await lerPublicadoGh();
+      if (!bruto) throw new Error('Ainda não há dados.json publicado no repositório.');
+      lsSet(GH_SHA, sha);
+      return bruto;
+    }
     const r = await fetch('dados.json?v=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error(`Não consegui ler o dados.json publicado (erro ${r.status}).`);
     return r.json();
@@ -519,6 +525,142 @@
       ${premiados.length ? `<div class="jogos">${premiados.map(r => B.cartaoJogo(r, c.qtdSorteadas, c.sorteioCompleto)).join('')}</div>` : '<p class="vazio">Nenhum jogo acertou dezenas até agora.</p>'}`;
   }
 
+  /* ---------- publicar direto no GitHub ---------- */
+  const GH_TOKEN = 'bolao:gh-token', GH_REPO = 'bolao:gh-repo', GH_SHA = 'bolao:gh-sha';
+  function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } }
+  function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch {} }
+  function repoPadrao() {
+    const m = /^([^.]+)\.github\.io$/i.exec(location.hostname);
+    if (!m) return '';
+    const pasta = location.pathname.split('/').filter(Boolean)[0] || '';
+    return pasta && !pasta.includes('.') ? `${m[1]}/${pasta}` : `${m[1]}/${m[1]}.github.io`;
+  }
+  const gh = { token: lsGet(GH_TOKEN), repo: lsGet(GH_REPO) || repoPadrao() };
+
+  function utf8B64(txt) {
+    const u = new TextEncoder().encode(txt);
+    let s = '';
+    for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function b64Utf8(b64) {
+    const s = atob(String(b64).replace(/\s/g, ''));
+    const u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return new TextDecoder().decode(u);
+  }
+
+  async function ghApi(caminho, opcoes = {}) {
+    const headers = { Accept: 'application/vnd.github+json', Authorization: `Bearer ${gh.token}`, 'X-GitHub-Api-Version': '2022-11-28' };
+    if (opcoes.body) headers['Content-Type'] = 'application/json';
+    try {
+      const r = await fetch(`https://api.github.com/repos/${gh.repo}${caminho}`, { ...opcoes, headers, cache: 'no-store' });
+      let j = null;
+      try { j = await r.json(); } catch {}
+      return { ok: r.ok, status: r.status, j };
+    } catch {
+      return { ok: false, status: 0, j: null };
+    }
+  }
+  function msgErroGh(res) {
+    if (res.status === 0) return 'Sem conexão com o GitHub. Verifique a internet e tente de novo.';
+    if (res.status === 401) return 'Token do GitHub inválido ou vencido. Gere outro na aba Publicar.';
+    if (res.status === 403) return 'O token não tem permissão de escrita (Contents: Read and write) neste repositório.';
+    if (res.status === 404) return 'Repositório não encontrado, ou o token não tem acesso a ele.';
+    if (res.status === 409) return 'O arquivo foi alterado ao mesmo tempo em outro lugar. Tente publicar de novo.';
+    return `Erro do GitHub (${res.status})${res.j && res.j.message ? ': ' + res.j.message : ''}.`;
+  }
+  async function lerPublicadoGh() {   // { bruto, sha }; bruto null se o arquivo ainda não existe
+    const res = await ghApi('/contents/dados.json');
+    if (res.status === 404 && res.j && res.j.message === 'Not Found') {
+      const repo = await ghApi('');
+      if (repo.ok) return { bruto: null, sha: null };
+    }
+    if (!res.ok) throw new Error(msgErroGh(res));
+    return { bruto: JSON.parse(b64Utf8(res.j.content)), sha: res.j.sha };
+  }
+
+  function renderGh() {
+    $('#ghRepo').value = gh.repo;
+    $('#ghToken').value = '';
+    $('#ghToken').placeholder = gh.token ? 'Token salvo neste navegador' : 'github_pat_…';
+    $('#ghEstado').textContent = gh.token
+      ? `Conectado a ${gh.repo}. O botão Publicar grava direto no GitHub.`
+      : 'Sem token: use Baixar dados.json e suba o arquivo no GitHub.';
+    $('#btnPublicar').hidden = !gh.token;
+    $('#btnBaixar').classList.toggle('primario', !gh.token);
+  }
+
+  function avisoTemp(texto) {
+    $('#avisos').innerHTML = `<div class="aviso">${esc(texto)}</div>`;
+    setTimeout(renderAvisos, 8000);
+  }
+
+  $('#ghSalvar').addEventListener('click', async () => {
+    const repo = $('#ghRepo').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+    const token = $('#ghToken').value.trim() || gh.token;
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { $('#ghEstado').textContent = 'Informe o repositório no formato usuario/repositorio.'; return; }
+    if (!token) { $('#ghEstado').textContent = 'Cole o token do GitHub.'; return; }
+    const antes = { ...gh };
+    gh.repo = repo;
+    gh.token = token;
+    $('#ghEstado').textContent = 'Testando a conexão…';
+    try {
+      const { sha } = await lerPublicadoGh();
+      lsSet(GH_REPO, repo);
+      lsSet(GH_TOKEN, token);
+      if (sha && !alterado) lsSet(GH_SHA, sha);
+      renderGh();
+    } catch (e) {
+      Object.assign(gh, antes);
+      $('#ghEstado').textContent = e.message;
+    }
+  });
+
+  $('#ghEsquecer').addEventListener('click', async () => {
+    if (!gh.token) return;
+    if (!(await confirmar('Apagar o token do GitHub deste navegador?', 'Apagar token'))) return;
+    gh.token = '';
+    lsSet(GH_TOKEN, '');
+    renderGh();
+  });
+
+  async function publicar() {
+    if (!gh.token) { abrirAba('publicar'); return; }
+    if (!B.criptoDisponivel()) {
+      $('#avisos').innerHTML = '<div class="aviso erro">Este navegador não consegue criptografar. Abra o admin pelo link https do site.</div>';
+      return;
+    }
+    if (!chaveAdmin && !(await definirChave())) return;
+    const btn = $('#btnPublicar');
+    btn.disabled = true;
+    btn.textContent = 'Publicando…';
+    try {
+      const atual = await lerPublicadoGh();
+      const conhecido = lsGet(GH_SHA);
+      const mudouFora = atual.sha && ((conhecido && atual.sha !== conhecido) || naoAbriuPublicado);
+      if (mudouFora && !(await confirmar('O bolão publicado foi alterado em outro lugar depois que você o abriu aqui. Publicar agora substitui aquela versão pela deste navegador.', 'Substituir'))) return;
+      dados.atualizadoEm = new Date().toISOString();
+      const envelope = await B.criptografar(dados, chaveAdmin);
+      const corpo = { message: `Atualiza bolão (${B.formatarDataHora(dados.atualizadoEm)})`, content: utf8B64(JSON.stringify(envelope, null, 2)) };
+      if (atual.sha) corpo.sha = atual.sha;
+      const res = await ghApi('/contents/dados.json', { method: 'PUT', body: JSON.stringify(corpo) });
+      if (!res.ok) throw new Error(msgErroGh(res));
+      lsSet(GH_SHA, res.j.content.sha);
+      naoAbriuPublicado = false;
+      alterado = false;
+      persistir();
+      renderEstado();
+      avisoTemp('Publicado. O site dos participantes atualiza em cerca de 1 minuto.');
+    } catch (e) {
+      $('#avisos').innerHTML = `<div class="aviso erro">${esc(e.message)}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Publicar';
+    }
+  }
+  $('#btnPublicar').addEventListener('click', publicar);
+
   /* ---------- baixar / importar ---------- */
   async function baixar() {
     if (!B.criptoDisponivel()) {
@@ -579,12 +721,13 @@
       try { dados = B.normalizar(JSON.parse(raw)); } catch { raw = null; }
     }
     renderChave();
+    renderGh();
     if (!raw) {
       alterado = false;
       try {
         const d = await abrirArquivo(await buscarPublicado(), 'dados.json publicado');
         if (d) dados = d; else { dados = B.vazio(); naoAbriuPublicado = true; }
-      } catch { dados = B.vazio(); }
+      } catch { dados = B.vazio(); naoAbriuPublicado = true; }
       if (!naoAbriuPublicado) persistir();
     }
     renderTudo();

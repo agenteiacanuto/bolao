@@ -30,6 +30,14 @@ Site estático para o GitHub Pages. Mostra os participantes que pagaram, os jogo
 
 O `dados.json` que vem no projeto tem **dados de exemplo**. No admin, clique em **Começar bolão novo** para lançar o bolão de verdade.
 
+## Publicar direto pelo admin (sem baixar e subir arquivo)
+
+1. Crie um token em [github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new): **Only select repositories** → só este repositório; **Permissions → Contents → Read and write**.
+2. No admin, aba **Publicar**, cole o token e clique em **Salvar e testar conexão**.
+3. A partir daí, o botão **Publicar** (no topo) grava o `dados.json` direto no repositório. O site atualiza em cerca de 1 minuto.
+
+O token fica só no navegador onde foi salvo. Se o bolão publicado tiver sido alterado em outro lugar depois que você abriu o admin, ele avisa antes de substituir.
+
 ## Chave de acesso e segurança
 
 - O `dados.json` publicado vai **criptografado** (AES-256-GCM, chave derivada com PBKDF2-SHA256, 310 mil iterações). A página pede a chave e só então abre os dados.
